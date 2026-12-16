@@ -61,6 +61,7 @@ describe("brain MCP server", () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "brain_architect",
       "brain_boundary_check",
+      "brain_fmea_gate",
       "brain_memory",
       "brain_topology",
       "brain_triage",
