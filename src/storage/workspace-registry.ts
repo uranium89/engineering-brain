@@ -97,6 +97,7 @@ export class WorkspaceRegistry {
         throw new Error(`Repository path does not exist: ${repoPath}`);
       }
     }
+    await mkdir(dirname(this.registryPath), { recursive: true });
     return withFileLock(`${this.registryPath}.lock`, 5_000, async () => {
       const registry = await this.readRegistry();
       const workspaceHash = computeWorkspaceHash(repoPaths);
