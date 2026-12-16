@@ -64,7 +64,9 @@
 ```
 
 ### Strict Layer Boundary Rules
+
 These boundaries are enforced both by convention and by an automated self-check test in CI:
+
 1. `src/domain/**` and `src/knowledge/**` are pure TypeScript + `zod`. They MUST NOT import `node:fs`, `node:child_process`, `@modelcontextprotocol/sdk`, `better-sqlite3`, `web-tree-sitter`, or any module from `src/storage`, `src/analyzers`, `src/services`, `src/mcp`, or `src/cli`.
 2. `src/storage/**` and `src/analyzers/**` MAY depend on `src/domain/**`, MUST NOT depend on `src/services/**`, `src/mcp/**`, `src/cli/**`, or cross-import each other directly.
 3. `src/services/**` orchestrates `src/domain`, `src/knowledge`, `src/storage`, and `src/analyzers`. It MUST NOT import `src/mcp/**` or `src/cli/**`.
@@ -75,7 +77,9 @@ These boundaries are enforced both by convention and by an automated self-check 
 ## 3. Storage, 3-Tier Brain & Multi-Repo Topology
 
 ### 3.1 Three-Tier Knowledge Model (Anti-Pollution Design)
+
 To prevent weaker models from corrupting long-term engineering memory with hallucinated or wrong rules:
+
 1. **Tier 1 — Built-in Playbooks (Read-Only):** Bundled in `src/knowledge/` (CAP/PACELC, Saga/Outbox, Idempotency, Fencing Tokens, Backpressure, Expand-and-Contract DB Migrations, Jepsen Fault Checklists).
 2. **Tier 2 — Global User Brain (`~/.engineering-brain/`):** Cross-project architectural standards, preferred stack idioms, and promoted personal postmortems.
 3. **Tier 3 — Repo Project Brain (`<repo>/.engineering-brain/`):** Git-versioned Markdown/YAML files committed as Single Source of Truth:
@@ -89,6 +93,7 @@ To prevent weaker models from corrupting long-term engineering memory with hallu
 **Draft/Active Promotion Rule:** Agents calling `brain_memory` to propose an ADR or lesson learned always create entries in `status: draft`. Promotion to `active` requires deterministic consistency validation (no conflict with existing active invariants, valid referenced file paths) AND either human approval via CLI/Git PR or explicit review confirmation.
 
 ### 3.2 Shared Incremental Cache & Multi-Repo System Workspaces
+
 - **Cache Location:** `~/.engineering-brain/workspaces/<workspace-hash>/index.sqlite` (SQLite with WAL mode + FTS5 + advisory file lock so multiple `stdio` MCP instances across IDE tabs share one index safely).
 - **Incremental Indexing:** Tracks `file_path`, `sha256`, `mtime_ms`, `language`, extracted symbols, imports, and contract endpoints. Only changed files are re-parsed via `web-tree-sitter`.
 - **Multi-Repo Linking:** `engineering-brain link-repo <system-name> <repo-path>` binds multiple microservice repositories into a unified **System Workspace** so `brain_topology` and `brain_contract_check` can compute cross-repo downstream blast radius (e.g., changing a `.proto` message or Kafka event in Repo A flags affected consumers in Repos B and C).
@@ -142,6 +147,7 @@ To prevent weaker models from corrupting long-term engineering memory with hallu
 ## 7. Benchmark & Evaluation Strategy
 
 Success is measured empirically using `evals/` — an **Agent Benchmark Harness** containing realistic distributed-systems trap scenarios:
+
 1. Payment ledger double-spend under retry + concurrent webhook race.
 2. Transactional outbox dual-write bug across DB + Kafka.
 3. Breaking Protobuf / SQL migration causing zero-downtime deployment failure.
@@ -154,9 +160,9 @@ Each scenario scores an ordinary coding model **Baseline (No MCP)** vs **With En
 
 ## 8. Release Roadmap
 
-| Milestone | Scope Summary | Planning Pack |
-|---|---|---|
-| **M1** | Core MCP Server, CLI `init` Bootstrapper, SQLite/3-Tier Memory, Risk-Tiered State Machine, `brain_triage` / `brain_memory` / `brain_waiver` | [M1-core-mcp-and-triage.md](./planning/M1-core-mcp-and-triage.md) |
-| **M2** | Polyglot `web-tree-sitter` AST Indexer, Multi-Repo System Topology, Blast Radius & Boundary Guardrails (`brain_topology`, `brain_boundary_check`) | [M2-static-indexer-and-boundaries.md](./planning/M2-static-indexer-and-boundaries.md) |
-| **M3** | Distributed Rigor (`brain_architect`, `brain_fmea_gate`, `brain_capacity`, `brain_contract_check`) + `brain_spec` (`create-issue.md` & `SF.MD` DAG) + optional `gh` bridge | [M3-distributed-rigor-and-specs.md](./planning/M3-distributed-rigor-and-specs.md) |
-| **M4** | `brain_verify_gate` + Chaos Specifier, MCP Resources/Prompts, Agent Benchmark Eval Harness & CI Pipeline | [M4-verify-chaos-and-eval-harness.md](./planning/M4-verify-chaos-and-eval-harness.md) |
+| Milestone | Scope Summary                                                                                                                                                              | Planning Pack                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **M1**    | Core MCP Server, CLI `init` Bootstrapper, SQLite/3-Tier Memory, Risk-Tiered State Machine, `brain_triage` / `brain_memory` / `brain_waiver`                                | [M1-core-mcp-and-triage.md](./planning/M1-core-mcp-and-triage.md)                     |
+| **M2**    | Polyglot `web-tree-sitter` AST Indexer, Multi-Repo System Topology, Blast Radius & Boundary Guardrails (`brain_topology`, `brain_boundary_check`)                          | [M2-static-indexer-and-boundaries.md](./planning/M2-static-indexer-and-boundaries.md) |
+| **M3**    | Distributed Rigor (`brain_architect`, `brain_fmea_gate`, `brain_capacity`, `brain_contract_check`) + `brain_spec` (`create-issue.md` & `SF.MD` DAG) + optional `gh` bridge | [M3-distributed-rigor-and-specs.md](./planning/M3-distributed-rigor-and-specs.md)     |
+| **M4**    | `brain_verify_gate` + Chaos Specifier, MCP Resources/Prompts, Agent Benchmark Eval Harness & CI Pipeline                                                                   | [M4-verify-chaos-and-eval-harness.md](./planning/M4-verify-chaos-and-eval-harness.md) |

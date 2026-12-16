@@ -1,0 +1,41 @@
+{
+  "name": "@engineering-brain/mcp",
+  "version": "0.1.0",
+  "description": "Zero-LLM MCP server that gives any coding agent the workflow discipline, codebase awareness and distributed-systems rigor of a principal engineer.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "engineering-brain": "./dist/cli/index.js"
+  },
+  "main": "./dist/index.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --error-on-warnings .",
+    "format:check": "biome format .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "better-sqlite3": "^13.2.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true
+  }
+}
