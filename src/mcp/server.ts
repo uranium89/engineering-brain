@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { ArchitectService } from "../services/architect-service.js";
 import { BoundaryService } from "../services/boundary-service.js";
 import { MemoryService } from "../services/memory-service.js";
 import { SessionStore } from "../services/session-store.js";
@@ -8,6 +9,7 @@ import { TriageService } from "../services/triage-service.js";
 import { WaiverService } from "../services/waiver-service.js";
 import { MemoryRepository } from "../storage/memory-repo.js";
 import { SqliteCacheStore } from "../storage/sqlite-store.js";
+import { registerArchitectTool } from "./tools/architect-tool.js";
 import { registerBoundaryTool } from "./tools/boundary-tool.js";
 import { registerMemoryTool } from "./tools/memory-tool.js";
 import { registerTopologyTool } from "./tools/topology-tool.js";
@@ -21,6 +23,7 @@ export interface BrainServerContext {
   triageService: TriageService;
   topologyService: TopologyService;
   boundaryService: BoundaryService;
+  architectService: ArchitectService;
   memoryService: MemoryService;
   waiverService: WaiverService;
 }
@@ -65,6 +68,12 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
         store: cacheStore,
         sessionStore,
       }),
+      architectService: new ArchitectService({
+        repoRoot: options.repoRoot,
+        memoryRepository: repository,
+        sessionStore,
+        cacheStore,
+      }),
       memoryService: new MemoryService(repository, cacheStore, now),
       waiverService: new WaiverService(sessionStore, now),
     },
@@ -82,6 +91,7 @@ export function createBrainServer(context: BrainServerContext): McpServer {
   registerTriageTool(server, context.triageService);
   registerTopologyTool(server, context.topologyService);
   registerBoundaryTool(server, context.boundaryService);
+  registerArchitectTool(server, context.architectService);
   registerMemoryTool(server, context.memoryService);
   registerWaiverTool(server, context.waiverService);
   return server;

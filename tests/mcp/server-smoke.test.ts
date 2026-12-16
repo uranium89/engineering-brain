@@ -59,6 +59,7 @@ describe("brain MCP server", () => {
   it("registers the brain tools", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "brain_architect",
       "brain_boundary_check",
       "brain_memory",
       "brain_topology",
