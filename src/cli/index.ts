@@ -5,6 +5,7 @@ import {
   computeWorkspaceHash,
   WorkspaceRegistry,
 } from "../storage/workspace-registry.js";
+import { runEvalCommand } from "./eval-command.js";
 import { runInitCommand } from "./init-command.js";
 import { runLinkRepoCommand } from "./link-repo-command.js";
 
@@ -21,6 +22,7 @@ Commands:
     --agents <list> all|agents-md|claude|cursor|copilot (default: all)
   link-repo <system-name> <repo-path...>
                     Bind repositories into one shared System Workspace index
+  eval --offline    Run the deterministic agent benchmark harness
   --help            Show this help
   --version         Show the version
 `;
@@ -56,6 +58,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       return runInitCommand(rest);
     case "link-repo":
       return runLinkRepoCommand(rest);
+    case "eval":
+      return runEvalCommand(rest);
     default:
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
