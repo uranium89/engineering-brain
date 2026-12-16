@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ArchitectService } from "../services/architect-service.js";
 import { BoundaryService } from "../services/boundary-service.js";
+import { CapacityService } from "../services/capacity-service.js";
 import { FmeaService } from "../services/fmea-service.js";
 import { MemoryService } from "../services/memory-service.js";
 import { SessionStore } from "../services/session-store.js";
@@ -12,6 +13,7 @@ import { MemoryRepository } from "../storage/memory-repo.js";
 import { SqliteCacheStore } from "../storage/sqlite-store.js";
 import { registerArchitectTool } from "./tools/architect-tool.js";
 import { registerBoundaryTool } from "./tools/boundary-tool.js";
+import { registerCapacityTool } from "./tools/capacity-tool.js";
 import { registerFmeaTool } from "./tools/fmea-tool.js";
 import { registerMemoryTool } from "./tools/memory-tool.js";
 import { registerTopologyTool } from "./tools/topology-tool.js";
@@ -27,6 +29,7 @@ export interface BrainServerContext {
   boundaryService: BoundaryService;
   architectService: ArchitectService;
   fmeaService: FmeaService;
+  capacityService: CapacityService;
   memoryService: MemoryService;
   waiverService: WaiverService;
 }
@@ -78,6 +81,7 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
         cacheStore,
       }),
       fmeaService: new FmeaService({ sessionStore }),
+      capacityService: new CapacityService({ sessionStore }),
       memoryService: new MemoryService(repository, cacheStore, now),
       waiverService: new WaiverService(sessionStore, now),
     },
@@ -97,6 +101,7 @@ export function createBrainServer(context: BrainServerContext): McpServer {
   registerBoundaryTool(server, context.boundaryService);
   registerArchitectTool(server, context.architectService);
   registerFmeaTool(server, context.fmeaService);
+  registerCapacityTool(server, context.capacityService);
   registerMemoryTool(server, context.memoryService);
   registerWaiverTool(server, context.waiverService);
   return server;
