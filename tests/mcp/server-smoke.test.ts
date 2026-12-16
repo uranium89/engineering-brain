@@ -62,6 +62,7 @@ describe("brain MCP server", () => {
       "brain_architect",
       "brain_boundary_check",
       "brain_capacity",
+      "brain_contract_check",
       "brain_fmea_gate",
       "brain_memory",
       "brain_topology",
