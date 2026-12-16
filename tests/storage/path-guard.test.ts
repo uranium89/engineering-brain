@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -34,20 +35,20 @@ describe("assertPathInsideRoot", () => {
     mkdirSync(nested, { recursive: true });
     const file = join(nested, "file.txt");
     writeFileSync(file, "hi");
-    expect(assertPathInsideRoot(file, [root])).toBe(file);
+    expect(assertPathInsideRoot(file, [root])).toBe(realpathSync(file));
   });
 
   it("accepts a non-existent nested file and returns its canonical path", () => {
     const root = makeTempDir();
     const target = join(root, "new", "dir", "file.txt");
     const result = assertPathInsideRoot(target, [root]);
-    expect(result.startsWith(root)).toBe(true);
+    expect(result.startsWith(realpathSync(root))).toBe(true);
     expect(result.endsWith("file.txt")).toBe(true);
   });
 
   it("accepts the root itself", () => {
     const root = makeTempDir();
-    expect(assertPathInsideRoot(root, [root])).toBe(root);
+    expect(assertPathInsideRoot(root, [root])).toBe(realpathSync(root));
   });
 
   it("rejects `..` traversal escaping the root", () => {
@@ -90,7 +91,7 @@ describe("assertPathInsideRoot", () => {
     const rootB = makeTempDir();
     const file = join(rootB, "f.txt");
     writeFileSync(file, "x");
-    expect(assertPathInsideRoot(file, [rootA, rootB])).toBe(file);
+    expect(assertPathInsideRoot(file, [rootA, rootB])).toBe(realpathSync(file));
   });
 
   it("rejects empty roots and empty paths", () => {

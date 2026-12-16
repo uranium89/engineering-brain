@@ -1,21 +1,31 @@
 import { existsSync, realpathSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { basename, dirname, normalize, resolve, sep } from "node:path";
+
+function canonicalize(targetPath: string): string {
+  let current = resolve(targetPath);
+  const missingSegments: string[] = [];
+  while (!existsSync(current)) {
+    const parent = dirname(current);
+    if (parent === current) {
+      break;
+    }
+    missingSegments.unshift(basename(current));
+    current = parent;
+  }
+  return normalize([realpathSync(current), ...missingSegments].join(sep));
+}
 
 /** Contained path resolution for analyzer file access (no storage import). */
 export function assertAnalyzerPathInsideRoot(
   root: string,
   candidate: string,
 ): string {
-  const realRoot = realpathSync(resolve(root));
-  const absolute = resolve(candidate);
+  const realRoot = canonicalize(root);
+  const real = canonicalize(candidate);
   const inside = (path: string): boolean =>
     path === realRoot || path.startsWith(`${realRoot}${sep}`);
-  if (!inside(absolute)) {
-    throw new Error(`Path escapes workspace root: ${candidate}`);
-  }
-  const real = existsSync(absolute) ? realpathSync(absolute) : absolute;
   if (!inside(real)) {
-    throw new Error(`Symlink escapes workspace root: ${candidate}`);
+    throw new Error(`Path escapes workspace root: ${candidate}`);
   }
   return real;
 }

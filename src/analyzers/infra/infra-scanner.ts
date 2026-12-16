@@ -1,6 +1,14 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  normalize,
+  resolve,
+  sep,
+} from "node:path";
 import { parseAllDocuments } from "yaml";
 
 export interface InfraService {
@@ -42,16 +50,27 @@ const DATABASE_IMAGE_PATTERN =
   /(postgres|mysql|mariadb|mongo|redis|clickhouse|elasticsearch|opensearch|cassandra|neo4j)/i;
 const QUEUE_IMAGE_PATTERN = /(kafka|rabbitmq|nats|pulsar|zookeeper|activemq)/i;
 
-function assertInsideRoot(realRoot: string, candidate: string): string {
-  const absolute = resolve(candidate);
-  const inside = (path: string): boolean =>
-    path === realRoot || path.startsWith(`${realRoot}${sep}`);
-  if (!inside(absolute)) {
-    throw new Error(`Path escapes repository root: ${candidate}`);
+function canonicalize(targetPath: string): string {
+  let current = resolve(targetPath);
+  const missingSegments: string[] = [];
+  while (!existsSync(current)) {
+    const parent = dirname(current);
+    if (parent === current) {
+      break;
+    }
+    missingSegments.unshift(basename(current));
+    current = parent;
   }
-  const real = existsSync(absolute) ? realpathSync(absolute) : absolute;
+  return normalize([realpathSync(current), ...missingSegments].join(sep));
+}
+
+function assertInsideRoot(realRoot: string, candidate: string): string {
+  const canonicalRoot = canonicalize(realRoot);
+  const real = canonicalize(candidate);
+  const inside = (path: string): boolean =>
+    path === canonicalRoot || path.startsWith(`${canonicalRoot}${sep}`);
   if (!inside(real)) {
-    throw new Error(`Symlink escapes repository root: ${candidate}`);
+    throw new Error(`Path escapes repository root: ${candidate}`);
   }
   return real;
 }

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -150,7 +150,9 @@ describe("SpecService", () => {
     expect(markdown).toContain("Dependencies: #12");
     expect(markdown).toContain("`npm run check` passes with 0 warnings");
     expect(response.specPath).toBe(
-      join(repoRoot, ".engineering-brain", "specs", "m3-distributed.md"),
+      realpathSync(
+        join(repoRoot, ".engineering-brain", "specs", "m3-distributed.md"),
+      ),
     );
     expect(existsSync(response.specPath ?? "")).toBe(true);
   });
