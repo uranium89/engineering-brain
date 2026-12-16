@@ -10,6 +10,7 @@ import {
   type RenderableIssue,
   type RenderedPath,
   type RenderedPathStatus,
+  renderIssueMarkdown,
   renderSpecDocument,
 } from "../domain/spec/issue-renderer.js";
 import {
@@ -19,6 +20,7 @@ import {
 } from "../domain/workflow/state-machine.js";
 import { assertPathInsideRoot } from "../storage/path-guard.js";
 import type { SqliteCacheStore } from "../storage/sqlite-store.js";
+import type { GhBridge, GhIssueSummary } from "./gh-bridge.js";
 import type { SessionStore } from "./session-store.js";
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
@@ -48,6 +50,14 @@ export interface SpecInput {
   epic: { goal: string };
   issues: SpecIssueInput[];
   writeFile?: boolean | undefined;
+  publishToGithub?: boolean | undefined;
+  importFromGithub?: boolean | undefined;
+}
+
+export interface SpecGithubResult {
+  published: Array<{ number: number; url: string; title: string }>;
+  imported: GhIssueSummary[];
+  message?: string;
 }
 
 export interface SpecPathCheck {
@@ -71,6 +81,7 @@ export interface SpecResponse {
   validation: DagValidationResult;
   pathChecks: SpecPathCheck[];
   session?: SpecSessionUpdate;
+  github?: SpecGithubResult;
   summary: string;
 }
 
@@ -78,6 +89,8 @@ export interface SpecServiceDeps {
   repoRoot: string;
   cacheStore: SqliteCacheStore;
   sessionStore: SessionStore;
+  /** Optional, disabled-by-default GitHub bridge. */
+  ghBridge?: GhBridge;
 }
 
 function pathsInText(text: string): string[] {
@@ -153,6 +166,47 @@ export class SpecService {
       currentStage: updated.currentStage,
       advanced,
     };
+  }
+
+  private async syncGithub(
+    input: SpecInput,
+    issues: readonly RenderableIssue[],
+  ): Promise<SpecGithubResult> {
+    const bridge = this.deps.ghBridge;
+    if (bridge === undefined) {
+      return {
+        published: [],
+        imported: [],
+        message: "GH_NOT_AVAILABLE: gh bridge is not configured",
+      };
+    }
+    const status = await bridge.checkAvailability(this.deps.repoRoot);
+    if (!status.available || !status.authenticated) {
+      return {
+        published: [],
+        imported: [],
+        message: status.message,
+      };
+    }
+    const published: SpecGithubResult["published"] = [];
+    if (input.publishToGithub === true) {
+      for (const issue of issues) {
+        const created = await bridge.createIssueFromSpec(this.deps.repoRoot, {
+          title: issue.title,
+          body: renderIssueMarkdown(issue),
+          labels: issue.labels,
+          ...(issue.milestone !== undefined
+            ? { milestone: issue.milestone }
+            : {}),
+        });
+        published.push({ ...created, title: issue.title });
+      }
+    }
+    const imported =
+      input.importFromGithub === true
+        ? await bridge.listOpenIssues(this.deps.repoRoot)
+        : [];
+    return { published, imported };
   }
 
   async generate(input: SpecInput): Promise<SpecResponse> {
@@ -277,12 +331,17 @@ export class SpecService {
       await writeFile(specPath, markdown, "utf8");
     }
 
+    const github =
+      input.publishToGithub === true || input.importFromGithub === true
+        ? await this.syncGithub(input, issues)
+        : undefined;
     const response: SpecResponse = {
       status: "PASS",
       markdown,
       validation,
       pathChecks,
       ...(specPath !== undefined ? { specPath } : {}),
+      ...(github !== undefined ? { github } : {}),
       summary: `Spec "${input.slug}" generated with ${issues.length} issue(s) in dependency order (${validation.order.join(
         ", ",
       )})`,

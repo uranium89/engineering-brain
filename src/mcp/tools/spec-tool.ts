@@ -60,6 +60,14 @@ export const specInputShape = {
   epic: z.object({ goal: z.string().min(1) }),
   issues: z.array(specIssueShape).min(1),
   writeFile: z.boolean().optional(),
+  publishToGithub: z
+    .boolean()
+    .optional()
+    .describe("Opt-in: create GitHub issues for the rendered spec"),
+  importFromGithub: z
+    .boolean()
+    .optional()
+    .describe("Opt-in: list open GitHub issues alongside the spec"),
 };
 
 type SpecArgs = {
@@ -69,6 +77,8 @@ type SpecArgs = {
   epic: { goal: string };
   issues: Array<z.infer<typeof specIssueShape>>;
   writeFile?: boolean | undefined;
+  publishToGithub?: boolean | undefined;
+  importFromGithub?: boolean | undefined;
 };
 
 /** Register the `brain_spec` MCP tool. */
@@ -96,6 +106,12 @@ export function registerSpecTool(
             : {}),
           ...(args.writeFile !== undefined
             ? { writeFile: args.writeFile }
+            : {}),
+          ...(args.publishToGithub !== undefined
+            ? { publishToGithub: args.publishToGithub }
+            : {}),
+          ...(args.importFromGithub !== undefined
+            ? { importFromGithub: args.importFromGithub }
             : {}),
         }),
       ),
