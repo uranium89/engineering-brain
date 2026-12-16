@@ -435,6 +435,31 @@ export class SqliteCacheStore {
     }));
   }
 
+  /** Every indexed file across all repositories. */
+  listAllIndexedFiles(): IndexedFileRecord[] {
+    const rows = this.requireDb()
+      .prepare(
+        `SELECT repo_id, file_path, sha256, mtime_ms, language, updated_at
+           FROM indexed_files ORDER BY repo_id, file_path`,
+      )
+      .all() as Array<{
+      repo_id: string;
+      file_path: string;
+      sha256: string;
+      mtime_ms: number;
+      language: string;
+      updated_at: string;
+    }>;
+    return rows.map((row) => ({
+      repoId: row.repo_id,
+      filePath: row.file_path,
+      sha256: row.sha256,
+      mtimeMs: row.mtime_ms,
+      language: row.language,
+      updatedAt: row.updated_at,
+    }));
+  }
+
   /** Remove a file and every derived row (symbols, edges) atomically. */
   deleteIndexedFile(repoId: string, filePath: string): void {
     const db = this.requireDb();

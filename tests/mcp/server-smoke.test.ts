@@ -68,6 +68,7 @@ describe("brain MCP server", () => {
       "brain_spec",
       "brain_topology",
       "brain_triage",
+      "brain_verify_gate",
       "brain_waiver",
     ]);
   });

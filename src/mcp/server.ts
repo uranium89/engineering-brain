@@ -11,6 +11,7 @@ import { SessionStore } from "../services/session-store.js";
 import { SpecService } from "../services/spec-service.js";
 import { TopologyService } from "../services/topology-service.js";
 import { TriageService } from "../services/triage-service.js";
+import { VerifyService } from "../services/verify-service.js";
 import { WaiverService } from "../services/waiver-service.js";
 import { MemoryRepository } from "../storage/memory-repo.js";
 import { SqliteCacheStore } from "../storage/sqlite-store.js";
@@ -23,6 +24,7 @@ import { registerMemoryTool } from "./tools/memory-tool.js";
 import { registerSpecTool } from "./tools/spec-tool.js";
 import { registerTopologyTool } from "./tools/topology-tool.js";
 import { registerTriageTool } from "./tools/triage-tool.js";
+import { registerVerifyTool } from "./tools/verify-tool.js";
 import { registerWaiverTool } from "./tools/waiver-tool.js";
 
 export const SERVER_NAME = "engineering-brain";
@@ -37,6 +39,7 @@ export interface BrainServerContext {
   capacityService: CapacityService;
   contractService: ContractService;
   specService: SpecService;
+  verifyService: VerifyService;
   memoryService: MemoryService;
   waiverService: WaiverService;
 }
@@ -73,15 +76,21 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
     store: cacheStore,
     sessionStore,
   });
+  const boundaryService = new BoundaryService({
+    repoRoot: options.repoRoot,
+    store: cacheStore,
+    sessionStore,
+  });
+  const contractService = new ContractService({
+    repoRoot: options.repoRoot,
+    sessionStore,
+    topologyService,
+  });
   return {
     context: {
       triageService: new TriageService(sessionStore, repository, now),
       topologyService,
-      boundaryService: new BoundaryService({
-        repoRoot: options.repoRoot,
-        store: cacheStore,
-        sessionStore,
-      }),
+      boundaryService,
       architectService: new ArchitectService({
         repoRoot: options.repoRoot,
         memoryRepository: repository,
@@ -90,16 +99,19 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
       }),
       fmeaService: new FmeaService({ sessionStore }),
       capacityService: new CapacityService({ sessionStore }),
-      contractService: new ContractService({
-        repoRoot: options.repoRoot,
-        sessionStore,
-        topologyService,
-      }),
+      contractService,
       specService: new SpecService({
         repoRoot: options.repoRoot,
         cacheStore,
         sessionStore,
         ghBridge: new GhBridge(),
+      }),
+      verifyService: new VerifyService({
+        repoRoot: options.repoRoot,
+        sessionStore,
+        cacheStore,
+        boundaryService,
+        contractService,
       }),
       memoryService: new MemoryService(repository, cacheStore, now),
       waiverService: new WaiverService(sessionStore, now),
@@ -123,6 +135,7 @@ export function createBrainServer(context: BrainServerContext): McpServer {
   registerCapacityTool(server, context.capacityService);
   registerContractTool(server, context.contractService);
   registerSpecTool(server, context.specService);
+  registerVerifyTool(server, context.verifyService);
   registerMemoryTool(server, context.memoryService);
   registerWaiverTool(server, context.waiverService);
   return server;
