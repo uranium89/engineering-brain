@@ -6,6 +6,7 @@ import {
   WorkspaceRegistry,
 } from "../storage/workspace-registry.js";
 import { runInitCommand } from "./init-command.js";
+import { runLinkRepoCommand } from "./link-repo-command.js";
 
 export const CLI_NAME = "engineering-brain";
 export const CLI_VERSION = "0.1.0";
@@ -18,6 +19,8 @@ Commands:
     --repo <path>   Repository to initialize (default: current directory)
     --system <name> System/workspace name (default: repository folder name)
     --agents <list> all|agents-md|claude|cursor|copilot (default: all)
+  link-repo <system-name> <repo-path...>
+                    Bind repositories into one shared System Workspace index
   --help            Show this help
   --version         Show the version
 `;
@@ -51,6 +54,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       return runServeCommand();
     case "init":
       return runInitCommand(rest);
+    case "link-repo":
+      return runLinkRepoCommand(rest);
     default:
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
