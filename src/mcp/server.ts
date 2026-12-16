@@ -5,6 +5,7 @@ import { BoundaryService } from "../services/boundary-service.js";
 import { CapacityService } from "../services/capacity-service.js";
 import { ContractService } from "../services/contract-service.js";
 import { FmeaService } from "../services/fmea-service.js";
+import { GhBridge } from "../services/gh-bridge.js";
 import { MemoryService } from "../services/memory-service.js";
 import { SessionStore } from "../services/session-store.js";
 import { SpecService } from "../services/spec-service.js";
@@ -98,6 +99,7 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
         repoRoot: options.repoRoot,
         cacheStore,
         sessionStore,
+        ghBridge: new GhBridge(),
       }),
       memoryService: new MemoryService(repository, cacheStore, now),
       waiverService: new WaiverService(sessionStore, now),

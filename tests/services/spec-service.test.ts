@@ -6,6 +6,7 @@ import {
   advanceTo,
   recordGateOutcome,
 } from "../../src/domain/workflow/state-machine.js";
+import { type CommandRunner, GhBridge } from "../../src/services/gh-bridge.js";
 import { SessionStore } from "../../src/services/session-store.js";
 import {
   type SpecInput,
@@ -213,6 +214,69 @@ describe("SpecService", () => {
     expect(passed.session?.status).toBe("PASS");
     expect(passed.session?.advanced).toBe(true);
     expect(passed.session?.currentStage).toBe("IMPLEMENT");
+  });
+
+  it("publishes to GitHub only when opted in and falls back gracefully", async () => {
+    const unavailable = new SpecService({
+      repoRoot,
+      cacheStore: store,
+      sessionStore,
+      ghBridge: new GhBridge({
+        runner: async () => ({ stdout: "", stderr: "missing", exitCode: 127 }),
+      }),
+    });
+    const fallback = await unavailable.generate(
+      baseSpec({ slug: "gh-fallback", publishToGithub: true }),
+    );
+    expect(fallback.status).toBe("PASS");
+    expect(fallback.github?.published).toEqual([]);
+    expect(fallback.github?.message).toContain("GH_NOT_AVAILABLE");
+    expect(existsSync(fallback.specPath ?? "")).toBe(true);
+
+    const calls: string[][] = [];
+    const runner: CommandRunner = async (_command, args) => {
+      calls.push([...args]);
+      if (args[0] === "version") {
+        return { stdout: "gh version 2.60.0", stderr: "", exitCode: 0 };
+      }
+      if (args[0] === "auth") {
+        return { stdout: "", stderr: "", exitCode: 0 };
+      }
+      if (args[0] === "issue" && args[1] === "list") {
+        return { stdout: "[]", stderr: "", exitCode: 0 };
+      }
+      return {
+        stdout: `https://github.com/o/r/issues/${calls.length}\n`,
+        stderr: "",
+        exitCode: 0,
+      };
+    };
+    const publishing = new SpecService({
+      repoRoot,
+      cacheStore: store,
+      sessionStore,
+      ghBridge: new GhBridge({ runner }),
+    });
+    const result = await publishing.generate(
+      baseSpec({
+        slug: "gh-publish",
+        publishToGithub: true,
+        importFromGithub: true,
+      }),
+    );
+    expect(result.github?.published).toHaveLength(2);
+    expect(result.github?.published[0]?.url).toContain("github.com");
+    expect(result.github?.imported).toEqual([]);
+    const issueCreates = calls.filter(
+      (args) => args[0] === "issue" && args[1] === "create",
+    );
+    expect(issueCreates).toHaveLength(2);
+    expect(issueCreates[0]).toEqual(
+      expect.arrayContaining(["--body-file", "-"]),
+    );
+    expect(
+      calls.some((args) => args[0] === "issue" && args[1] === "list"),
+    ).toBe(true);
   });
 
   it("rejects invalid slugs and empty issue lists", async () => {
