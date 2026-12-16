@@ -390,6 +390,16 @@ export class SqliteCacheStore {
     return row?.count ?? 0;
   }
 
+  /** Whether a repo-relative file path exists in the index. */
+  hasIndexedPath(filePath: string): boolean {
+    const row = this.requireDb()
+      .prepare(
+        "SELECT 1 AS present FROM indexed_files WHERE file_path = ? LIMIT 1",
+      )
+      .get(filePath) as { present: number } | undefined;
+    return row !== undefined;
+  }
+
   listIndexedFiles(repoId: string): IndexedFileRecord[] {
     const rows = this.requireDb()
       .prepare(
