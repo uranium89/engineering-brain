@@ -11,8 +11,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   IncrementalIndexer,
-  type LanguageExtractor,
   SimpleExtractorRegistry,
+  type TreeSitterExtractor,
 } from "../../src/analyzers/ast-indexer.js";
 import { GrammarLoader } from "../../src/analyzers/grammar-loader.js";
 import { withFileLock } from "../../src/storage/file-lock.js";
@@ -24,7 +24,7 @@ let repoRoot: string;
 let outsideRoot: string;
 let store: SqliteCacheStore;
 let parseCounts: Map<string, number>;
-let extractor: LanguageExtractor;
+let extractor: TreeSitterExtractor;
 let indexer: IncrementalIndexer;
 
 function write(relativePath: string, content: string): void {
@@ -50,12 +50,16 @@ beforeEach(() => {
         symbols: [
           {
             name: `module-${tree.rootNode.type}`,
-            kind: "module",
+            kind: "function",
+            exported: true,
             line: 1,
             signature: source.slice(0, 24),
           },
         ],
-        edges: [{ toTarget: "dep.ts", edgeKind: "import" }],
+        edges: [
+          { fromFile: filePath, rawTarget: "dep.ts", edgeKind: "import" },
+        ],
+        parseWarnings: [],
       };
     },
   };
