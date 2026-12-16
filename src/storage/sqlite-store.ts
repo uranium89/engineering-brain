@@ -400,6 +400,17 @@ export class SqliteCacheStore {
     return row !== undefined;
   }
 
+  /** Whether any indexed file lives under a directory prefix. */
+  hasIndexedPathPrefix(prefix: string): boolean {
+    const pattern = `${prefix.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    const row = this.requireDb()
+      .prepare(
+        "SELECT 1 AS present FROM indexed_files WHERE file_path LIKE ? ESCAPE '\\' LIMIT 1",
+      )
+      .get(pattern) as { present: number } | undefined;
+    return row !== undefined;
+  }
+
   listIndexedFiles(repoId: string): IndexedFileRecord[] {
     const rows = this.requireDb()
       .prepare(
