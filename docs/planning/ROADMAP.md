@@ -9,23 +9,31 @@ This roadmap organizes the build of **Engineering Brain MCP** into **4 Milestone
 ## Milestones & Epics Overview
 
 ### M1 - Core MCP Server, 3-Tier Memory & Risk-Tiered Triage
+
 Ships a working `npx`-installable Zero-LLM TypeScript MCP server over `stdio`, backed by a path-safe SQLite FTS5 cache, a 3-tier Markdown/YAML knowledge store with `draft`/`active` promotion, a risk-tiered workflow state machine, the `brain_triage` / `brain_memory` / `brain_waiver` tools, and an `init` CLI command that configures any coding agent (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `copilot-instructions.md`).
+
 - **Epic #1 (`E1`):** Foundation, Storage & Risk-Tiered Gatekeeper (#6 `I1.1` -> #11 `I1.6`)
 - **Spec file:** [M1-core-mcp-and-triage.md](./M1-core-mcp-and-triage.md)
 
 ### M2 - Polyglot Static Indexer, Multi-Repo Topology & Boundary Guardrails
+
 Ships an incremental `web-tree-sitter` WASM AST indexer covering Go, TypeScript/JS, Python, Rust, Java, and C#, an infrastructure scanner (Dockerfile, Kubernetes/Helm, Terraform), cross-repo system linking, and the `brain_topology` (blast radius) and `brain_boundary_check` tools.
+
 - **Epic #2 (`E2`):** Static AST Engine, System Topology & Architecture Boundaries (#12 `I2.1` -> #16 `I2.5`)
 - **Spec file:** [M2-static-indexer-and-boundaries.md](./M2-static-indexer-and-boundaries.md)
 
 ### M3 - Distributed Systems Rigor Engines & Spec/GitOps Pipeline
+
 Ships the "Principal Distributed Systems Engineer" engines: `brain_architect` (ADRs + CAP/PACELC + playbooks), `brain_fmea_gate` (idempotency, retries, circuit breakers, backpressure, outbox/saga, fencing tokens), `brain_capacity` (QPS, storage, hot-shard, connection pool, queue lag, p99 fan-out), `brain_contract_check` (Protobuf, OpenAPI, AsyncAPI, SQL expand-and-contract), and `brain_spec` (Milestone/Epic/Issue generator + DAG validator + optional `gh` CLI bridge).
+
 - **Epic #3 (`E3`):** Distributed Design, FMEA, Capacity & Contract Evolution (#17 `I3.1` -> #20 `I3.4`)
 - **Epic #4 (`E4`):** Agent-Ready Issue Specifier & GitOps DAG Bridge (#21 `I3.5` -> #22 `I3.6`)
 - **Spec file:** [M3-distributed-rigor-and-specs.md](./M3-distributed-rigor-and-specs.md)
 
 ### M4 - Verification Gate, Chaos Specifier, Prompts/Resources & Agent Eval Harness
+
 Ships the adversarial `brain_verify_gate` (including Chaos/Fault-Injection/Load test specifications), MCP Resources and Prompts, an A/B Agent Benchmark Eval Harness proving uplift on ordinary models, and the full CI pipeline.
+
 - **Epic #5 (`E5`):** Adversarial Verification, MCP Ergonomics & Benchmark Proof (#23 `I4.1` -> #26 `I4.4`)
 - **Spec file:** [M4-verify-chaos-and-eval-harness.md](./M4-verify-chaos-and-eval-harness.md)
 
@@ -33,29 +41,29 @@ Ships the adversarial `brain_verify_gate` (including Chaos/Fault-Injection/Load 
 
 ## Master Execution Plan & Dependency Graph (Per `SF.MD`)
 
-| Order | ID | Title | Type / Branch Prefix | Commit | Dependencies | Merge Rule |
-|---|---|---|---|---|---|---|
-| 1 | #6 (`I1.1`) | Bootstrap TypeScript project, Biome, Vitest, and layer-boundary gate | `build/` | `build` | None | Agent (after CI) |
-| 2 | #7 (`I1.2`) | Implement path-guard, file-lock, and SQLite FTS5 cache store | `feat/` | `feat` | #6 | Agent (after CI) |
-| 3 | #8 (`I1.3`) | Implement 3-tier Markdown/YAML memory store and workspace registry | `feat/` | `feat` | #7 | Agent (after CI) |
-| 4 | #9 (`I1.4`) | Implement pure domain risk classifier and workflow state machine | `feat/` | `feat` | #6 | Agent (after CI) |
-| 5 | #10 (`I1.5`) | Implement triage, memory, waiver services and MCP stdio server | `feat/` | `feat` | #8, #9 | Agent (after CI) |
-| 6 | #11 (`I1.6`) | Implement CLI init bootstrapper and agent instruction snippets | `feat/` | `feat` | #10 | Agent (after CI) |
-| 7 | #12 (`I2.1`) | Build web-tree-sitter WASM loader and incremental file-hash indexer | `feat/` | `feat` | #7 | Agent (after CI) |
-| 8 | #13 (`I2.2`) | Implement polyglot import and symbol extractors | `feat/` | `feat` | #12 | Agent (after CI) |
-| 9 | #14 (`I2.3`) | Implement infra topology scanner and cross-repo workspace linker | `feat/` | `feat` | #8, #12 | Agent (after CI) |
-| 10 | #15 (`I2.4`) | Implement brain_topology service and blast-radius tool | `feat/` | `feat` | #10, #13, #14 | Agent (after CI) |
-| 11 | #16 (`I2.5`) | Implement declarative boundary evaluator and brain_boundary_check | `feat/` | `feat` | #10, #13 | Agent (after CI) |
-| 12 | #17 (`I3.1`) | Build distributed systems playbooks and brain_architect tool | `feat/` | `feat` | #10, #15 | Agent (after CI) |
-| 13 | #18 (`I3.2`) | Implement brain_fmea_gate distributed invariants hard gate | `feat/` | `feat` | #10, #17 | Agent (after CI) |
-| 14 | #19 (`I3.3`) | Implement deterministic brain_capacity and p99 calculator | `feat/` | `feat` | #10 | Agent (after CI) |
-| 15 | #20 (`I3.4`) | Implement contract parsers and brain_contract_check tool | `feat/` | `feat` | #10, #15 | Agent (after CI) |
-| 16 | #21 (`I3.5`) | Implement brain_spec issue generator and SF.MD DAG validator | `feat/` | `feat` | #10, #15, #17 | Agent (after CI) |
-| 17 | #22 (`I3.6`) | Implement optional gh CLI GitHub Issues and PR sync bridge | `feat/` | `feat` | #21 | Agent (after CI) |
-| 18 | #23 (`I4.1`) | Implement chaos test specifier and brain_verify_gate hard gate | `feat/` | `feat` | #16, #18, #20 | Agent (after CI) |
-| 19 | #24 (`I4.2`) | Expose MCP Resources and workflow Prompts | `feat/` | `feat` | #17, #21, #23 | Agent (after CI) |
-| 20 | #25 (`I4.3`) | Build Agent Benchmark Eval Harness for distributed trap scenarios | `test/` | `test` | #23, #24 | Agent (after CI) |
-| 21 | #26 (`I4.4`) | Configure GitHub Actions CI pipeline and release verification | `ci/` | `ci` | #6, #25 | Agent (after CI) |
+| Order | ID           | Title                                                                | Type / Branch Prefix | Commit  | Dependencies  | Merge Rule       |
+| ----- | ------------ | -------------------------------------------------------------------- | -------------------- | ------- | ------------- | ---------------- |
+| 1     | #6 (`I1.1`)  | Bootstrap TypeScript project, Biome, Vitest, and layer-boundary gate | `build/`             | `build` | None          | Agent (after CI) |
+| 2     | #7 (`I1.2`)  | Implement path-guard, file-lock, and SQLite FTS5 cache store         | `feat/`              | `feat`  | #6            | Agent (after CI) |
+| 3     | #8 (`I1.3`)  | Implement 3-tier Markdown/YAML memory store and workspace registry   | `feat/`              | `feat`  | #7            | Agent (after CI) |
+| 4     | #9 (`I1.4`)  | Implement pure domain risk classifier and workflow state machine     | `feat/`              | `feat`  | #6            | Agent (after CI) |
+| 5     | #10 (`I1.5`) | Implement triage, memory, waiver services and MCP stdio server       | `feat/`              | `feat`  | #8, #9        | Agent (after CI) |
+| 6     | #11 (`I1.6`) | Implement CLI init bootstrapper and agent instruction snippets       | `feat/`              | `feat`  | #10           | Agent (after CI) |
+| 7     | #12 (`I2.1`) | Build web-tree-sitter WASM loader and incremental file-hash indexer  | `feat/`              | `feat`  | #7            | Agent (after CI) |
+| 8     | #13 (`I2.2`) | Implement polyglot import and symbol extractors                      | `feat/`              | `feat`  | #12           | Agent (after CI) |
+| 9     | #14 (`I2.3`) | Implement infra topology scanner and cross-repo workspace linker     | `feat/`              | `feat`  | #8, #12       | Agent (after CI) |
+| 10    | #15 (`I2.4`) | Implement brain_topology service and blast-radius tool               | `feat/`              | `feat`  | #10, #13, #14 | Agent (after CI) |
+| 11    | #16 (`I2.5`) | Implement declarative boundary evaluator and brain_boundary_check    | `feat/`              | `feat`  | #10, #13      | Agent (after CI) |
+| 12    | #17 (`I3.1`) | Build distributed systems playbooks and brain_architect tool         | `feat/`              | `feat`  | #10, #15      | Agent (after CI) |
+| 13    | #18 (`I3.2`) | Implement brain_fmea_gate distributed invariants hard gate           | `feat/`              | `feat`  | #10, #17      | Agent (after CI) |
+| 14    | #19 (`I3.3`) | Implement deterministic brain_capacity and p99 calculator            | `feat/`              | `feat`  | #10           | Agent (after CI) |
+| 15    | #20 (`I3.4`) | Implement contract parsers and brain_contract_check tool             | `feat/`              | `feat`  | #10, #15      | Agent (after CI) |
+| 16    | #21 (`I3.5`) | Implement brain_spec issue generator and SF.MD DAG validator         | `feat/`              | `feat`  | #10, #15, #17 | Agent (after CI) |
+| 17    | #22 (`I3.6`) | Implement optional gh CLI GitHub Issues and PR sync bridge           | `feat/`              | `feat`  | #21           | Agent (after CI) |
+| 18    | #23 (`I4.1`) | Implement chaos test specifier and brain_verify_gate hard gate       | `feat/`              | `feat`  | #16, #18, #20 | Agent (after CI) |
+| 19    | #24 (`I4.2`) | Expose MCP Resources and workflow Prompts                            | `feat/`              | `feat`  | #17, #21, #23 | Agent (after CI) |
+| 20    | #25 (`I4.3`) | Build Agent Benchmark Eval Harness for distributed trap scenarios    | `test/`              | `test`  | #23, #24      | Agent (after CI) |
+| 21    | #26 (`I4.4`) | Configure GitHub Actions CI pipeline and release verification        | `ci/`                | `ci`    | #6, #25       | Agent (after CI) |
 
 ```mermaid
 flowchart TD
@@ -94,6 +102,7 @@ flowchart TD
 ---
 
 ## GitOps Execution Notes
+
 1. Before starting `I1.1`, ensure branch protection / CI checks are understood; note `I4.4` adds the full GitHub Actions workflow, while `I1.1` defines local `npm run check` (`tsc`, `biome`, `vitest`).
 2. Follow `<type>/<issue-number>-<short-slug>` branch naming from [SF.MD](../../SF.MD) (e.g., `build/1-bootstrap-ts-project`, `feat/2-sqlite-path-guard`).
 3. Every PR must keep layer boundaries intact (`src/domain` free of I/O; `src/mcp` free of SQL/AST logic).

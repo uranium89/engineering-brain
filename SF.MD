@@ -2,10 +2,11 @@ You are working in this repository. Your task is to work through all open GitHub
 in dependency order, implementing each one following GitOps practices.
 
 ## Branch types
+
 Choose the branch prefix from the issue's labels, title, and content:
 
 | Issue type                          | Branch prefix | Commit type | Merge permission    |
-|-------------------------------------|---------------|-------------|---------------------|
+| ----------------------------------- | ------------- | ----------- | ------------------- |
 | New feature or enhancement          | `feat/`       | `feat`      | Agent (after CI)    |
 | Defect or regression                | `bug/`        | `fix`       | Agent (after CI)    |
 | Urgent production fix               | `hotfix/`     | `fix`       | Agent (after CI)    |
@@ -23,6 +24,7 @@ If an issue fits more than one type, pick the primary intent. If it fits none, u
 `chore/` and flag it in the plan.
 
 ## Step 1: Discover and plan
+
 1. List all open issues (e.g. `gh issue list --state open --limit 200 --json number,title,body,labels`).
 2. For each issue, identify dependencies: explicit references ("blocked by #12",
    "depends on #5"), task lists, linked issues, and implicit dependencies
@@ -35,7 +37,9 @@ If an issue fits more than one type, pick the primary intent. If it fits none, u
    merges) and wait for my approval before implementing anything.
 
 ## Step 2: Implement one issue at a time (GitOps workflow)
+
 For each issue in order:
+
 1. Sync with the main branch and create a branch: `<type>/<issue-number>-<short-slug>`
    (e.g. `feat/12-token-refresh`, `bug/34-null-user-crash`, `release/50-v1-2-0`).
 2. Implement the change, keeping scope limited to that issue.
@@ -53,6 +57,7 @@ For each issue in order:
    the issue is closed, then move to the next one.
 
 ## Merge rules
+
 - Non-release branches (everything except `release/`): the agent may merge its own PR
   once all required CI checks pass and there are no unresolved review comments. Use
   the repository's standard merge method (e.g. squash) and delete the branch after.
@@ -66,6 +71,7 @@ For each issue in order:
   report it to me.
 
 ## Rules
+
 - Never start an issue until all its dependencies are merged.
 - Branch names must always follow `<type>/<issue-number>-<short-slug>` using a type
   from the table.
