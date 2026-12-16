@@ -15,6 +15,8 @@ import { VerifyService } from "../services/verify-service.js";
 import { WaiverService } from "../services/waiver-service.js";
 import { MemoryRepository } from "../storage/memory-repo.js";
 import { SqliteCacheStore } from "../storage/sqlite-store.js";
+import { registerWorkflowPrompts } from "./prompts/workflow-prompts.js";
+import { registerBrainResources } from "./resources/brain-resources.js";
 import { registerArchitectTool } from "./tools/architect-tool.js";
 import { registerBoundaryTool } from "./tools/boundary-tool.js";
 import { registerCapacityTool } from "./tools/capacity-tool.js";
@@ -138,6 +140,11 @@ export function createBrainServer(context: BrainServerContext): McpServer {
   registerVerifyTool(server, context.verifyService);
   registerMemoryTool(server, context.memoryService);
   registerWaiverTool(server, context.waiverService);
+  registerBrainResources(server, {
+    memoryService: context.memoryService,
+    topologyService: context.topologyService,
+  });
+  registerWorkflowPrompts(server);
   return server;
 }
 
