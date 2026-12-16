@@ -4,7 +4,16 @@ import { readdir } from "node:fs/promises";
 import { extname, join, relative, resolve, sep } from "node:path";
 import ignore from "ignore";
 import type Parser from "web-tree-sitter";
+import type { LanguageExtractor } from "../domain/architecture/graph-types.js";
 import { GrammarLoader } from "./grammar-loader.js";
+
+export type {
+  ExtractedEdge,
+  ExtractedSymbol,
+  ExtractionInput,
+  ExtractionResult,
+  LanguageExtractor,
+} from "../domain/architecture/graph-types.js";
 
 /** Default hard cap for a single source file (1 MB). */
 export const DEFAULT_MAX_FILE_SIZE_BYTES = 1_048_576;
@@ -87,49 +96,21 @@ export interface IndexEdge {
   edgeKind: string;
 }
 
-export interface ExtractedSymbol {
-  name: string;
-  kind: string;
-  line: number;
-  signature: string;
-}
-
-export interface ExtractedEdge {
-  toTarget: string;
-  edgeKind: string;
-}
-
-export interface ExtractionResult {
-  symbols: ExtractedSymbol[];
-  edges: ExtractedEdge[];
-}
-
-export interface ExtractionInput {
-  source: string;
-  filePath: string;
-  tree: Parser.Tree;
-}
-
-/** Language-specific symbol/import extractor (implemented in I2.2). */
-export interface LanguageExtractor {
-  language: string;
-  extensions: readonly string[];
-  extract(input: ExtractionInput): ExtractionResult;
-}
+export type TreeSitterExtractor = LanguageExtractor<Parser.Tree>;
 
 export interface ExtractorRegistry {
-  getForFile(filePath: string): LanguageExtractor | undefined;
+  getForFile(filePath: string): TreeSitterExtractor | undefined;
 }
 
 /** Simple extension-based extractor registry. */
 export class SimpleExtractorRegistry implements ExtractorRegistry {
-  private readonly extractors: readonly LanguageExtractor[];
+  private readonly extractors: readonly TreeSitterExtractor[];
 
-  constructor(extractors: readonly LanguageExtractor[] = []) {
+  constructor(extractors: readonly TreeSitterExtractor[] = []) {
     this.extractors = extractors;
   }
 
-  getForFile(filePath: string): LanguageExtractor | undefined {
+  getForFile(filePath: string): TreeSitterExtractor | undefined {
     const extension = extname(filePath).toLowerCase();
     return this.extractors.find((extractor) =>
       extractor.extensions.includes(extension),
@@ -145,6 +126,7 @@ export interface IndexStats {
   removedFiles: number;
   symbols: number;
   edges: number;
+  parseWarnings: string[];
   durationMs: number;
 }
 
@@ -248,6 +230,7 @@ export class IncrementalIndexer {
       removedFiles: 0,
       symbols: 0,
       edges: 0,
+      parseWarnings: [],
       durationMs: 0,
     };
 
@@ -303,10 +286,25 @@ export class IncrementalIndexer {
                   tree,
                 });
                 for (const symbol of extracted.symbols) {
-                  symbols.push({ repoId, filePath, ...symbol });
+                  symbols.push({
+                    repoId,
+                    filePath,
+                    name: symbol.name,
+                    kind: symbol.kind,
+                    line: symbol.line,
+                    signature: symbol.signature,
+                  });
                 }
                 for (const edge of extracted.edges) {
-                  edges.push({ fromRepo: repoId, fromFile: filePath, ...edge });
+                  edges.push({
+                    fromRepo: repoId,
+                    fromFile: filePath,
+                    toTarget: edge.resolvedTarget ?? edge.rawTarget,
+                    edgeKind: edge.edgeKind,
+                  });
+                }
+                for (const warning of extracted.parseWarnings) {
+                  stats.parseWarnings.push(warning);
                 }
                 stats.parsedFiles += 1;
               }
