@@ -2,11 +2,13 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { MemoryService } from "../services/memory-service.js";
 import { SessionStore } from "../services/session-store.js";
+import { TopologyService } from "../services/topology-service.js";
 import { TriageService } from "../services/triage-service.js";
 import { WaiverService } from "../services/waiver-service.js";
 import { MemoryRepository } from "../storage/memory-repo.js";
 import { SqliteCacheStore } from "../storage/sqlite-store.js";
 import { registerMemoryTool } from "./tools/memory-tool.js";
+import { registerTopologyTool } from "./tools/topology-tool.js";
 import { registerTriageTool } from "./tools/triage-tool.js";
 import { registerWaiverTool } from "./tools/waiver-tool.js";
 
@@ -15,6 +17,7 @@ export const SERVER_VERSION = "0.1.0";
 
 export interface BrainServerContext {
   triageService: TriageService;
+  topologyService: TopologyService;
   memoryService: MemoryService;
   waiverService: WaiverService;
 }
@@ -49,6 +52,11 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
   return {
     context: {
       triageService: new TriageService(sessionStore, repository, now),
+      topologyService: new TopologyService({
+        repoRoot: options.repoRoot,
+        store: cacheStore,
+        sessionStore,
+      }),
       memoryService: new MemoryService(repository, cacheStore, now),
       waiverService: new WaiverService(sessionStore, now),
     },
@@ -64,6 +72,7 @@ export function createBrainServer(context: BrainServerContext): McpServer {
     version: SERVER_VERSION,
   });
   registerTriageTool(server, context.triageService);
+  registerTopologyTool(server, context.topologyService);
   registerMemoryTool(server, context.memoryService);
   registerWaiverTool(server, context.waiverService);
   return server;
