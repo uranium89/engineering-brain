@@ -5,9 +5,9 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "engineering-brain": "./dist/cli/index.js"
+    "engineering-brain": "./dist/src/cli/index.js"
   },
-  "main": "./dist/index.js",
+  "main": "./dist/src/index.js",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -15,7 +15,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "biome check --error-on-warnings .",
     "format:check": "biome format .",
