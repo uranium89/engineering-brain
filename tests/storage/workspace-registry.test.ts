@@ -68,7 +68,9 @@ describe("WorkspaceRegistry", () => {
     const ledger = await registry.registerWorkspace("ledger-only", [child]);
 
     expect(await registry.listWorkspaces()).toHaveLength(2);
-    const resolved = await registry.resolveWorkspaceForPath(join(child, "src"));
+    const nested = join(child, "src");
+    mkdirSync(nested, { recursive: true });
+    const resolved = await registry.resolveWorkspaceForPath(nested);
     expect(resolved?.workspaceHash).toBe(ledger.workspaceHash);
   });
 

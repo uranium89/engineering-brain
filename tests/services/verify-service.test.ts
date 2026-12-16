@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -152,11 +153,13 @@ describe("VerifyService", () => {
     expect(response.session?.advanced).toBe(true);
     expect(response.session?.currentStage).toBe("DONE");
     expect(response.receiptPath).toBe(
-      join(
-        repoRoot,
-        ".engineering-brain",
-        "sessions",
-        `${sessionId}-verify.json`,
+      realpathSync(
+        join(
+          repoRoot,
+          ".engineering-brain",
+          "sessions",
+          `${sessionId}-verify.json`,
+        ),
       ),
     );
     expect(existsSync(response.receiptPath ?? "")).toBe(true);
