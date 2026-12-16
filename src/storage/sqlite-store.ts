@@ -120,6 +120,12 @@ export function sanitizeFtsQuery(rawQuery: string): string {
 /** SQLite (WAL) + FTS5 incremental cache shared by every MCP instance. */
 export class SqliteCacheStore {
   private db: Database.Database | undefined;
+  private dbPath: string | undefined;
+
+  /** Path of the opened database (undefined while closed). */
+  get databasePath(): string | undefined {
+    return this.dbPath;
+  }
 
   /** Open (creating parent directories and schema as needed). */
   open(dbPath: string): void {
@@ -132,12 +138,14 @@ export class SqliteCacheStore {
     db.pragma("busy_timeout = 5000");
     db.pragma("foreign_keys = ON");
     this.db = db;
+    this.dbPath = dbPath;
     this.migrate();
   }
 
   close(): void {
     this.db?.close();
     this.db = undefined;
+    this.dbPath = undefined;
   }
 
   /** Underlying handle, exposed for advanced read-only queries. */
@@ -313,6 +321,54 @@ export class SqliteCacheStore {
       toTarget: row.to_target,
       edgeKind: row.edge_kind,
     }));
+  }
+
+  deleteEdgesFrom(repoId: string, filePath: string): void {
+    this.requireDb()
+      .prepare("DELETE FROM edges WHERE from_repo = ? AND from_file = ?")
+      .run(repoId, filePath);
+  }
+
+  listIndexedFiles(repoId: string): IndexedFileRecord[] {
+    const rows = this.requireDb()
+      .prepare(
+        `SELECT repo_id, file_path, sha256, mtime_ms, language, updated_at
+           FROM indexed_files WHERE repo_id = ? ORDER BY file_path`,
+      )
+      .all(repoId) as Array<{
+      repo_id: string;
+      file_path: string;
+      sha256: string;
+      mtime_ms: number;
+      language: string;
+      updated_at: string;
+    }>;
+    return rows.map((row) => ({
+      repoId: row.repo_id,
+      filePath: row.file_path,
+      sha256: row.sha256,
+      mtimeMs: row.mtime_ms,
+      language: row.language,
+      updatedAt: row.updated_at,
+    }));
+  }
+
+  /** Remove a file and every derived row (symbols, edges) atomically. */
+  deleteIndexedFile(repoId: string, filePath: string): void {
+    const db = this.requireDb();
+    db.transaction(() => {
+      db.prepare(
+        "DELETE FROM indexed_files WHERE repo_id = ? AND file_path = ?",
+      ).run(repoId, filePath);
+      db.prepare("DELETE FROM symbols WHERE repo_id = ? AND file_path = ?").run(
+        repoId,
+        filePath,
+      );
+      db.prepare("DELETE FROM edges WHERE from_repo = ? AND from_file = ?").run(
+        repoId,
+        filePath,
+      );
+    })();
   }
 
   upsertMemoryIndex(entry: MemoryIndexRecord): void {
