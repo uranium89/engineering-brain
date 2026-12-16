@@ -56,10 +56,11 @@ afterEach(async () => {
 });
 
 describe("brain MCP server", () => {
-  it("registers exactly the three core brain tools", async () => {
+  it("registers the brain tools", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "brain_memory",
+      "brain_topology",
       "brain_triage",
       "brain_waiver",
     ]);

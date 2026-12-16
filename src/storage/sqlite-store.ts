@@ -329,6 +329,67 @@ export class SqliteCacheStore {
       .run(repoId, filePath);
   }
 
+  /** Every edge, optionally restricted to one repository. */
+  listAllEdges(repoId?: string): EdgeRecord[] {
+    const statement =
+      repoId === undefined
+        ? this.requireDb().prepare(
+            `SELECT from_repo, from_file, to_target, edge_kind FROM edges ORDER BY from_repo, from_file, id`,
+          )
+        : this.requireDb().prepare(
+            `SELECT from_repo, from_file, to_target, edge_kind FROM edges
+              WHERE from_repo = ? ORDER BY from_file, id`,
+          );
+    const rows = (
+      repoId === undefined ? statement.all() : statement.all(repoId)
+    ) as Array<{
+      from_repo: string;
+      from_file: string;
+      to_target: string;
+      edge_kind: string;
+    }>;
+    return rows.map((row) => ({
+      fromRepo: row.from_repo,
+      fromFile: row.from_file,
+      toTarget: row.to_target,
+      edgeKind: row.edge_kind,
+    }));
+  }
+
+  /** Case-insensitive symbol lookup by name or signature. */
+  searchSymbols(query: string, limit = 25): SymbolRecord[] {
+    const pattern = `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    const rows = this.requireDb()
+      .prepare(
+        `SELECT repo_id, file_path, name, kind, line, signature FROM symbols
+          WHERE name LIKE ? ESCAPE '\\' OR signature LIKE ? ESCAPE '\\'
+          ORDER BY name, file_path, line LIMIT ?`,
+      )
+      .all(pattern, pattern, limit) as Array<{
+      repo_id: string;
+      file_path: string;
+      name: string;
+      kind: string;
+      line: number;
+      signature: string;
+    }>;
+    return rows.map((row) => ({
+      repoId: row.repo_id,
+      filePath: row.file_path,
+      name: row.name,
+      kind: row.kind,
+      line: row.line,
+      signature: row.signature,
+    }));
+  }
+
+  countSymbols(repoId: string): number {
+    const row = this.requireDb()
+      .prepare("SELECT COUNT(*) AS count FROM symbols WHERE repo_id = ?")
+      .get(repoId) as { count: number } | undefined;
+    return row?.count ?? 0;
+  }
+
   listIndexedFiles(repoId: string): IndexedFileRecord[] {
     const rows = this.requireDb()
       .prepare(
