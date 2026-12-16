@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { BoundaryService } from "../services/boundary-service.js";
 import { MemoryService } from "../services/memory-service.js";
 import { SessionStore } from "../services/session-store.js";
 import { TopologyService } from "../services/topology-service.js";
@@ -7,6 +8,7 @@ import { TriageService } from "../services/triage-service.js";
 import { WaiverService } from "../services/waiver-service.js";
 import { MemoryRepository } from "../storage/memory-repo.js";
 import { SqliteCacheStore } from "../storage/sqlite-store.js";
+import { registerBoundaryTool } from "./tools/boundary-tool.js";
 import { registerMemoryTool } from "./tools/memory-tool.js";
 import { registerTopologyTool } from "./tools/topology-tool.js";
 import { registerTriageTool } from "./tools/triage-tool.js";
@@ -18,6 +20,7 @@ export const SERVER_VERSION = "0.1.0";
 export interface BrainServerContext {
   triageService: TriageService;
   topologyService: TopologyService;
+  boundaryService: BoundaryService;
   memoryService: MemoryService;
   waiverService: WaiverService;
 }
@@ -57,6 +60,11 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
         store: cacheStore,
         sessionStore,
       }),
+      boundaryService: new BoundaryService({
+        repoRoot: options.repoRoot,
+        store: cacheStore,
+        sessionStore,
+      }),
       memoryService: new MemoryService(repository, cacheStore, now),
       waiverService: new WaiverService(sessionStore, now),
     },
@@ -73,6 +81,7 @@ export function createBrainServer(context: BrainServerContext): McpServer {
   });
   registerTriageTool(server, context.triageService);
   registerTopologyTool(server, context.topologyService);
+  registerBoundaryTool(server, context.boundaryService);
   registerMemoryTool(server, context.memoryService);
   registerWaiverTool(server, context.waiverService);
   return server;
