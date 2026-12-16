@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { ArchitectService } from "../services/architect-service.js";
 import { BoundaryService } from "../services/boundary-service.js";
 import { CapacityService } from "../services/capacity-service.js";
+import { ContractService } from "../services/contract-service.js";
 import { FmeaService } from "../services/fmea-service.js";
 import { MemoryService } from "../services/memory-service.js";
 import { SessionStore } from "../services/session-store.js";
@@ -14,6 +15,7 @@ import { SqliteCacheStore } from "../storage/sqlite-store.js";
 import { registerArchitectTool } from "./tools/architect-tool.js";
 import { registerBoundaryTool } from "./tools/boundary-tool.js";
 import { registerCapacityTool } from "./tools/capacity-tool.js";
+import { registerContractTool } from "./tools/contract-tool.js";
 import { registerFmeaTool } from "./tools/fmea-tool.js";
 import { registerMemoryTool } from "./tools/memory-tool.js";
 import { registerTopologyTool } from "./tools/topology-tool.js";
@@ -30,6 +32,7 @@ export interface BrainServerContext {
   architectService: ArchitectService;
   fmeaService: FmeaService;
   capacityService: CapacityService;
+  contractService: ContractService;
   memoryService: MemoryService;
   waiverService: WaiverService;
 }
@@ -61,14 +64,15 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
       : {}),
   });
   const sessionStore = new SessionStore(options.repoRoot, { now });
+  const topologyService = new TopologyService({
+    repoRoot: options.repoRoot,
+    store: cacheStore,
+    sessionStore,
+  });
   return {
     context: {
       triageService: new TriageService(sessionStore, repository, now),
-      topologyService: new TopologyService({
-        repoRoot: options.repoRoot,
-        store: cacheStore,
-        sessionStore,
-      }),
+      topologyService,
       boundaryService: new BoundaryService({
         repoRoot: options.repoRoot,
         store: cacheStore,
@@ -82,6 +86,11 @@ export function createBrainRuntime(options: BrainRuntimeOptions): BrainRuntime {
       }),
       fmeaService: new FmeaService({ sessionStore }),
       capacityService: new CapacityService({ sessionStore }),
+      contractService: new ContractService({
+        repoRoot: options.repoRoot,
+        sessionStore,
+        topologyService,
+      }),
       memoryService: new MemoryService(repository, cacheStore, now),
       waiverService: new WaiverService(sessionStore, now),
     },
@@ -102,6 +111,7 @@ export function createBrainServer(context: BrainServerContext): McpServer {
   registerArchitectTool(server, context.architectService);
   registerFmeaTool(server, context.fmeaService);
   registerCapacityTool(server, context.capacityService);
+  registerContractTool(server, context.contractService);
   registerMemoryTool(server, context.memoryService);
   registerWaiverTool(server, context.waiverService);
   return server;
