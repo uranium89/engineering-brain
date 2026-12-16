@@ -25,6 +25,13 @@ export interface WaiverRecord {
   grantedAt: string;
 }
 
+/** Free-form audit note attached to a session (e.g. capacity calculations). */
+export interface SessionNote {
+  kind: string;
+  message: string;
+  at: string;
+}
+
 /** Durable workflow session state. */
 export interface WorkflowSession {
   sessionId: string;
@@ -32,8 +39,21 @@ export interface WorkflowSession {
   currentStage: WorkflowStage;
   gates: GateRecord[];
   waivers: WaiverRecord[];
+  notes?: SessionNote[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Append an audit note without touching gate state. */
+export function appendSessionNote(
+  state: WorkflowSession,
+  note: SessionNote,
+): WorkflowSession {
+  return {
+    ...state,
+    notes: [...(state.notes ?? []), note],
+    updatedAt: note.at,
+  };
 }
 
 /** Result of asking whether a stage transition is legal. */
