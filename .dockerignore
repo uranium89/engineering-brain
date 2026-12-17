@@ -1,0 +1,22 @@
+# Build context hygiene: only sources needed to compile and run the MCP server.
+node_modules
+dist
+coverage
+*.tsbuildinfo
+.git
+.gitignore
+.github
+.vscode
+.idea
+.engineering-brain
+tests
+docs
+prompts
+evals/*.md
+*.log
+.env
+.env.*
+.DS_Store
+Dockerfile
+.dockerignore
+docker-compose.yml
