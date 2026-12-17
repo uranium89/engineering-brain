@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -84,7 +84,7 @@ describe("ENGINEERING_BRAIN_HOME wiring", () => {
       body: "Global brain lives on the mounted volume.",
       tags: [],
     });
-    expect(filePath.startsWith(home)).toBe(true);
+    expect(filePath.startsWith(realpathSync(home))).toBe(true);
     expect(existsSync(filePath)).toBe(true);
   });
 
