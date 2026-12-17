@@ -1,8 +1,8 @@
 # Engineering Brain MCP — Master Roadmap & Issue Dependency DAG
 
-This roadmap organizes the build of **Engineering Brain MCP** into **4 Milestones**, **5 Epics**, and **21 GitHub-ready Issues**, formatted to comply with [prompts/create-issue.md](../../prompts/create-issue.md) and executable sequentially or in parallel waves using the GitOps workflow in [SF.MD](../../SF.MD).
+This roadmap organizes the build of **Engineering Brain MCP** into **5 Milestones**, **6 Epics**, and **25 GitHub-ready Issues**, formatted to comply with [prompts/create-issue.md](../../prompts/create-issue.md) and executable sequentially or in parallel waves using the GitOps workflow in [SF.MD](../../SF.MD).
 
-> **GitHub Issue Mapping:** Issues `#1`–`#5` are Epics (`E1`–`E5`) and `#6`–`#26` are Child Issues (`I1.1`–`I4.4`) on `uranium89/engineering-brain`.
+> **GitHub Issue Mapping:** Issues `#1`–`#5` and `#49` are Epics (`E1`–`E6`), `#6`–`#26` are Child Issues (`I1.1`–`I4.4`), and `#50`–`#53` are Docker Deployment Issues (`I5.1`–`I5.4`) on `uranium89/engineering-brain`.
 
 ---
 
@@ -37,6 +37,13 @@ Ships the adversarial `brain_verify_gate` (including Chaos/Fault-Injection/Load 
 - **Epic #5 (`E5`):** Adversarial Verification, MCP Ergonomics & Benchmark Proof (#23 `I4.1` -> #26 `I4.4`)
 - **Spec file:** [M4-verify-chaos-and-eval-harness.md](./M4-verify-chaos-and-eval-harness.md)
 
+### M5 - Docker Deployment & Containerized MCP Distribution
+
+Ships a hardened, non-root `node:22-bookworm-slim` multi-stage Docker image, `ENGINEERING_BRAIN_HOME` + graceful SQLite WAL shutdown, `init --runtime docker` snippets, `docker-compose.yml`, and hardened `stdio` MCP container smoke tests + GHCR release publishing in CI.
+
+- **Epic #49 (`E6`):** Docker Deployment & Containerized MCP Distribution (#50 `I5.1` -> #53 `I5.4`)
+- **Spec file:** [M5-docker-deployment.md](./M5-docker-deployment.md)
+
 ---
 
 ## Master Execution Plan & Dependency Graph (Per `SF.MD`)
@@ -64,6 +71,10 @@ Ships the adversarial `brain_verify_gate` (including Chaos/Fault-Injection/Load 
 | 19    | #24 (`I4.2`) | Expose MCP Resources and workflow Prompts                            | `feat/`              | `feat`  | #17, #21, #23 | Agent (after CI) |
 | 20    | #25 (`I4.3`) | Build Agent Benchmark Eval Harness for distributed trap scenarios    | `test/`              | `test`  | #23, #24      | Agent (after CI) |
 | 21    | #26 (`I4.4`) | Configure GitHub Actions CI pipeline and release verification        | `ci/`                | `ci`    | #6, #25       | Agent (after CI) |
+| 22    | #50 (`I5.1`) | Support ENGINEERING_BRAIN_HOME and graceful SQLite shutdown          | `feat/`              | `feat`  | #7, #8, #10   | Agent (after CI) |
+| 23    | #51 (`I5.2`) | Add multi-stage Dockerfile, .dockerignore, and non-root runtime      | `build/`             | `build` | #6, #50       | Agent (after CI) |
+| 24    | #52 (`I5.3`) | Add Docker MCP config to CLI init and docker-compose setup           | `feat/`              | `feat`  | #11, #51      | Agent (after CI) |
+| 25    | #53 (`I5.4`) | Add Docker build, hardening, and MCP stdio smoke tests to CI         | `ci/`                | `ci`    | #26, #51      | Agent (after CI) |
 
 ```mermaid
 flowchart TD
@@ -97,6 +108,16 @@ flowchart TD
   I4_1 --> I4_2["I4.2 MCP Resources & Prompts"]
   I4_2 --> I4_3["I4.3 Agent Eval Harness"]
   I4_3 --> I4_4["I4.4 GitHub Actions CI"]
+
+  I1_2 --> I5_1["I5.1 ENGINEERING_BRAIN_HOME & WAL Shutdown"]
+  I1_3 --> I5_1
+  I1_5 --> I5_1
+  I1_1 --> I5_2["I5.2 Multi-Stage Dockerfile"]
+  I5_1 --> I5_2
+  I1_6 --> I5_3["I5.3 CLI init --runtime docker & Compose"]
+  I5_2 --> I5_3
+  I4_4 --> I5_4["I5.4 CI Docker Smoke & GHCR Publish"]
+  I5_2 --> I5_4
 ```
 
 ---
