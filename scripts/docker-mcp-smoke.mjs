@@ -23,26 +23,35 @@ const image = process.argv[2] ?? "engineering-brain:local";
 const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
 const dataDir = mkdtempSync(join(tmpdir(), "eb-docker-data-"));
 
-const child = spawn(
-  "docker",
-  [
-    "run",
-    "-i",
-    "--rm",
-    "--read-only",
-    "--tmpfs",
-    "/tmp",
-    "--cap-drop=ALL",
-    "--security-opt=no-new-privileges",
-    "-v",
-    `${workspace}:/workspace`,
-    "-v",
-    `${dataDir}:/data/engineering-brain`,
-    image,
-    "serve",
-  ],
-  { stdio: ["pipe", "pipe", "pipe"] },
-);
+// Match the host identity so the mounted workspace/volume stay writable
+// (GitHub runners are uid 1001, the image defaults to node/1000). This is the
+// documented Linux UID/GID pattern; the non-root check of the image default
+// user is asserted separately in CI.
+const hostUid = process.getuid?.();
+const userArgs =
+  hostUid === undefined ? [] : ["--user", `${hostUid}:${process.getgid?.()}`];
+
+const dockerArgs = [
+  "run",
+  "-i",
+  "--rm",
+  ...userArgs,
+  "--read-only",
+  "--tmpfs",
+  "/tmp",
+  "--cap-drop=ALL",
+  "--security-opt=no-new-privileges",
+  "-v",
+  `${workspace}:/workspace`,
+  "-v",
+  `${dataDir}:/data/engineering-brain`,
+  image,
+  "serve",
+];
+
+const child = spawn("docker", dockerArgs, {
+  stdio: ["pipe", "pipe", "pipe"],
+});
 
 let stdoutBuffer = "";
 let stderr = "";
