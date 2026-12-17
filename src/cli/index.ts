@@ -1,5 +1,11 @@
 #!/usr/bin/env node
-import { createBrainRuntime, startStdioServer } from "../mcp/server.js";
+import { join } from "node:path";
+import {
+  createBrainRuntime,
+  registerGracefulShutdown,
+  startStdioServer,
+} from "../mcp/server.js";
+import { resolveBrainHomeDir } from "../storage/brain-home.js";
 import { defaultCacheDbPath } from "../storage/sqlite-store.js";
 import {
   computeWorkspaceHash,
@@ -29,15 +35,21 @@ Commands:
 
 async function runServeCommand(): Promise<number> {
   const repoRoot = process.cwd();
-  const registry = new WorkspaceRegistry();
+  const brainHomeDir = resolveBrainHomeDir();
+  const registry = new WorkspaceRegistry(join(brainHomeDir, "workspaces.json"));
   const workspace = await registry.resolveWorkspaceForPath(repoRoot);
   const workspaceHash =
     workspace?.workspaceHash ?? computeWorkspaceHash([repoRoot]);
   const runtime = createBrainRuntime({
     repoRoot,
-    cacheDbPath: defaultCacheDbPath(workspaceHash),
+    cacheDbPath: defaultCacheDbPath(workspaceHash, brainHomeDir),
+    globalRoot: brainHomeDir,
   });
-  await startStdioServer(runtime.context);
+  const server = await startStdioServer(runtime.context);
+  registerGracefulShutdown({
+    server,
+    closeStore: () => runtime.close(),
+  });
   return 0;
 }
 
@@ -66,4 +78,13 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
 }
 
-process.exitCode = await main(process.argv.slice(2));
+try {
+  process.exitCode = await main(process.argv.slice(2));
+} catch (error) {
+  process.stderr.write(
+    `${CLI_NAME} failed: ${
+      error instanceof Error ? error.message : String(error)
+    }\n`,
+  );
+  process.exitCode = 1;
+}

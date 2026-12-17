@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { z } from "zod";
+import { resolveBrainHomeDir } from "./brain-home.js";
 import { withFileLock } from "./file-lock.js";
 
 export const workspaceRecordSchema = z.object({
@@ -41,14 +41,12 @@ function isWithin(candidate: string, root: string): boolean {
 
 /**
  * Registry of single-repo and multi-repo "system workspaces" persisted at
- * `~/.engineering-brain/workspaces.json` (overrideable for tests).
+ * `<brain home>/workspaces.json` (overrideable for tests).
  */
 export class WorkspaceRegistry {
   private readonly registryPath: string;
 
-  constructor(
-    registryPath = join(homedir(), ".engineering-brain", "workspaces.json"),
-  ) {
+  constructor(registryPath = join(resolveBrainHomeDir(), "workspaces.json")) {
     this.registryPath = registryPath;
   }
 
