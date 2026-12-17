@@ -11,12 +11,72 @@ Options:
   --repo <path>    Repository to initialize (default: current directory)
   --system <name>  System/workspace name (default: repository folder name)
   --agents <list>  Comma list of all|agents-md|claude|cursor|copilot (default: all)
+  --runtime <name> MCP client config runtime: npx|docker (default: npx)
   --help           Show this help`;
+
+export type InitRuntime = "npx" | "docker";
+
+export const INIT_RUNTIMES: readonly InitRuntime[] = ["npx", "docker"] as const;
+
+export interface McpClientSnippet {
+  mcpServers: {
+    "engineering-brain": {
+      command: string;
+      args: string[];
+    };
+  };
+}
+
+/**
+ * Ready-to-paste MCP client configuration.
+ *
+ * The Docker variant is intentionally hardened for stdio JSON-RPC:
+ * `-i` keeps stdin open, `--rm` avoids leftover containers, `-t` is never
+ * emitted (a TTY corrupts the protocol stream), capabilities are dropped and
+ * privilege escalation is disabled. The repo is mounted at `/workspace` and a
+ * named volume persists `/data/engineering-brain`.
+ */
+export function buildMcpClientSnippet(
+  runtime: InitRuntime,
+  repoRoot: string,
+): McpClientSnippet {
+  if (runtime === "docker") {
+    return {
+      mcpServers: {
+        "engineering-brain": {
+          command: "docker",
+          args: [
+            "run",
+            "-i",
+            "--rm",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "-v",
+            `${repoRoot}:/workspace`,
+            "-v",
+            "engineering-brain-data:/data/engineering-brain",
+            "ghcr.io/uranium89/engineering-brain:latest",
+            "serve",
+          ],
+        },
+      },
+    };
+  }
+  return {
+    mcpServers: {
+      "engineering-brain": {
+        command: "npx",
+        args: ["-y", "@engineering-brain/mcp", "serve"],
+      },
+    },
+  };
+}
 
 export interface ParsedInitArgs {
   repoRoot: string;
   systemName?: string;
   agentTargets: AgentTarget[];
+  runtime: InitRuntime;
   help: boolean;
 }
 
@@ -53,6 +113,7 @@ export function parseInitArgs(
   let repoRoot = cwd;
   let systemName: string | undefined;
   let agentTargets: AgentTarget[] = [...ALL_AGENT_TARGETS];
+  let runtime: InitRuntime = "npx";
   let help = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -84,6 +145,18 @@ export function parseInitArgs(
         index += 1;
         break;
       }
+      case "--runtime": {
+        const value = argv[index + 1];
+        if (value === undefined) {
+          throw new Error("--runtime requires a value");
+        }
+        if (!INIT_RUNTIMES.includes(value as InitRuntime)) {
+          throw new Error(`Unknown runtime "${value}". Expected npx|docker`);
+        }
+        runtime = value as InitRuntime;
+        index += 1;
+        break;
+      }
       case "--help":
       case "-h":
         help = true;
@@ -95,6 +168,7 @@ export function parseInitArgs(
   return {
     repoRoot,
     agentTargets,
+    runtime,
     help,
     ...(systemName !== undefined ? { systemName } : {}),
   };
@@ -153,7 +227,13 @@ export async function runInitCommand(
     );
     out(`Contract files detected: ${result.detected.contractFiles.length}`);
     out("MCP client configuration:");
-    out(JSON.stringify(result.mcpClientSnippet, null, 2));
+    out(
+      JSON.stringify(
+        buildMcpClientSnippet(parsed.runtime, parsed.repoRoot),
+        null,
+        2,
+      ),
+    );
     return 0;
   } catch (error) {
     err(

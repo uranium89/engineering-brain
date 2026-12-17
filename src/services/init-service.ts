@@ -86,11 +86,6 @@ export interface InitResult {
   workspace: WorkspaceRecord;
   targets: InitTargetResult[];
   detected: DetectedProjectSignals;
-  mcpClientSnippet: {
-    mcpServers: {
-      "engineering-brain": { command: "npx"; args: string[] };
-    };
-  };
 }
 
 export interface InitServiceDeps {
@@ -98,18 +93,6 @@ export interface InitServiceDeps {
   memoryRepository?: MemoryRepository;
   registryPath?: string;
   globalRoot?: string;
-}
-
-/** Ready-to-paste MCP client configuration. */
-export function buildMcpClientSnippet(): InitResult["mcpClientSnippet"] {
-  return {
-    mcpServers: {
-      "engineering-brain": {
-        command: "npx",
-        args: ["-y", "@engineering-brain/mcp", "serve"],
-      },
-    },
-  };
 }
 
 /**
@@ -248,7 +231,6 @@ export class InitService {
       workspace,
       targets,
       detected: await detectProjectSignals(repoRoot),
-      mcpClientSnippet: buildMcpClientSnippet(),
     };
   }
 }
