@@ -52,3 +52,34 @@ jobs:
           node dist/src/cli/index.js --version
           node dist/src/cli/index.js eval --offline > /dev/null
           node scripts/mcp-stdio-smoke.mjs
+
+  docker-smoke:
+    name: docker smoke (hardened, non-root)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image (never push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: engineering-brain:ci
+
+      - name: Assert non-root runtime user
+        run: |
+          user="$(docker run --rm --entrypoint id engineering-brain:ci)"
+          echo "$user"
+          echo "$user" | grep -q "uid=1000(node)"
+          if echo "$user" | grep -q "uid=0"; then
+            echo "container runs as root" >&2
+            exit 1
+          fi
+
+      - name: Hardened MCP stdio JSON-RPC smoke test
+        run: node scripts/docker-mcp-smoke.mjs engineering-brain:ci
