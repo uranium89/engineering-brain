@@ -1,0 +1,47 @@
+name: engineering-brain
+
+services:
+  # Interactive MCP server over stdio: `docker compose run --rm mcp`.
+  # Mount more repositories under /repos/* for multi-repo workspaces (see
+  # docs/docker.md) and link them with `link-repo` inside the container.
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: engineering-brain:local
+    stdin_open: true
+    tty: false
+    working_dir: /workspace
+    environment:
+      ENGINEERING_BRAIN_HOME: /data/engineering-brain
+    volumes:
+      - ./:/workspace
+      # Add more repositories for a System Workspace, e.g.:
+      # - /path/to/repo-a:/repos/repo-a
+      # - /path/to/repo-b:/repos/repo-b
+      - brain_data:/data/engineering-brain
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["serve"]
+
+  # Offline deterministic eval harness: `docker compose --profile eval run --rm eval`.
+  eval:
+    profiles: ["eval"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: engineering-brain:local
+    environment:
+      ENGINEERING_BRAIN_HOME: /data/engineering-brain
+    volumes:
+      - brain_data:/data/engineering-brain
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["eval", "--offline"]
+
+volumes:
+  brain_data:

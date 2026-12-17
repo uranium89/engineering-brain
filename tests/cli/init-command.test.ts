@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  type buildMcpClientSnippet,
   parseAgentTargets,
   parseInitArgs,
   runInitCommand,
@@ -115,12 +116,48 @@ describe("engineering-brain init", () => {
     expect(parsed.repoRoot).toBe(join(repoRoot, "sub"));
     expect(parsed.systemName).toBe("svc");
     expect(parsed.agentTargets).toEqual(["claude"]);
+    expect(parsed.runtime).toBe("npx");
+    expect(parseInitArgs(["--runtime", "docker"], repoRoot).runtime).toBe(
+      "docker",
+    );
+    expect(() => parseInitArgs(["--runtime", "podman"], repoRoot)).toThrow(
+      "Unknown runtime",
+    );
     expect(() => parseInitArgs(["--wat"], repoRoot)).toThrow(
       "Unknown init option",
     );
     expect(() => parseInitArgs(["--repo"], repoRoot)).toThrow(
       "requires a value",
     );
+  });
+
+  it("prints a hardened Docker MCP config with --runtime docker", async () => {
+    const code = await run(["--runtime", "docker", "--agents", "agents-md"]);
+    expect(code).toBe(0);
+    expect(errors).toEqual([]);
+    const printed = output.join("\n");
+    expect(printed).toContain('"command": "docker"');
+    for (const flag of [
+      "-i",
+      "--rm",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+    ]) {
+      expect(printed).toContain(`"${flag}"`);
+    }
+    expect(printed).toContain(`${repoRoot}:/workspace`);
+    expect(printed).toContain("engineering-brain-data:/data/engineering-brain");
+    expect(printed).toContain("ghcr.io/uranium89/engineering-brain:latest");
+    expect(printed).not.toContain('"-t"');
+    expect(printed).not.toContain("--privileged");
+    expect(printed).not.toContain("docker.sock");
+
+    const jsonLine = output.find((line) => line.trimStart().startsWith("{"));
+    const parsed = JSON.parse(jsonLine ?? "{}") as ReturnType<
+      typeof buildMcpClientSnippet
+    >;
+    expect(parsed.mcpServers["engineering-brain"].args).toContain("-i");
+    expect(parsed.mcpServers["engineering-brain"].args).toContain("serve");
   });
 
   it("prints help without touching the repository", async () => {
