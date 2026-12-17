@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { parse, stringify } from "yaml";
 import {
@@ -10,6 +9,7 @@ import {
   projectConfigSchema,
 } from "../domain/memory-schemas.js";
 import type { MemoryStatus, MemoryTier } from "../domain/types.js";
+import { resolveBrainHomeDir } from "./brain-home.js";
 import { assertPathInsideRoot } from "./path-guard.js";
 import type { SqliteCacheStore } from "./sqlite-store.js";
 
@@ -22,7 +22,10 @@ const KIND_DIRECTORIES: Record<MemoryDocument["kind"], string> = {
 export interface MemoryRepositoryOptions {
   /** Root of the current repository (enables the `repo` tier). */
   repoRoot?: string;
-  /** Root of the global user brain. Defaults to `~/.engineering-brain`. */
+  /**
+   * Root of the global user brain. Defaults to `ENGINEERING_BRAIN_HOME`
+   * when set, otherwise `~/.engineering-brain`.
+   */
   globalRoot?: string;
   /** Shared FTS5 index. When omitted entries are not indexed. */
   cacheStore?: SqliteCacheStore;
@@ -82,8 +85,7 @@ export class MemoryRepository {
 
   constructor(options: MemoryRepositoryOptions = {}) {
     this.repoRoot = options.repoRoot;
-    this.globalRoot =
-      options.globalRoot ?? join(homedir(), ".engineering-brain");
+    this.globalRoot = options.globalRoot ?? resolveBrainHomeDir();
     this.cacheStore = options.cacheStore;
     this.now = options.now ?? (() => new Date());
   }

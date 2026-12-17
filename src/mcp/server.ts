@@ -158,3 +158,85 @@ export async function startStdioServer(
   process.stderr.write(`${SERVER_NAME} ${SERVER_VERSION} listening on stdio\n`);
   return server;
 }
+
+export interface GracefulShutdownOptions {
+  /** MCP server to close (releases the stdio transport). */
+  server: Pick<McpServer, "close">;
+  /** Idempotent store closer (checkpoints the SQLite WAL and releases it). */
+  closeStore: () => void;
+  /** Injectable process exit for tests. Defaults to `process.exit`. */
+  exit?: (code: number) => void;
+  /** Injectable stderr sink for lifecycle logs. */
+  stderr?: (text: string) => void;
+}
+
+/** Minimal event source shared by `process`, `stdin` and test doubles. */
+export interface ShutdownEventSource {
+  on(event: string, listener: () => void): unknown;
+}
+
+export interface GracefulShutdownSources {
+  /** Defaults to `process.stdin`. */
+  stdin?: ShutdownEventSource;
+  /** Defaults to `process`. */
+  signals?: ShutdownEventSource;
+}
+
+/**
+ * Close the MCP server and the SQLite cache exactly once on `SIGINT`,
+ * `SIGTERM` or stdin EOF (container stop / client disconnect), then exit `0`.
+ * Lifecycle logs go strictly to stderr so stdout stays a clean JSON-RPC
+ * channel.
+ */
+export function registerGracefulShutdown(
+  options: GracefulShutdownOptions,
+  sources: GracefulShutdownSources = {},
+): () => Promise<void> {
+  const exit = options.exit ?? ((code: number) => process.exit(code));
+  const stderr =
+    options.stderr ?? ((text: string) => process.stderr.write(text));
+  const stdin = sources.stdin ?? process.stdin;
+  const signals = sources.signals ?? process;
+  let inFlight: Promise<void> | undefined;
+
+  const shutdown = (): Promise<void> => {
+    if (inFlight !== undefined) {
+      return inFlight;
+    }
+    inFlight = (async () => {
+      try {
+        await options.server.close();
+      } catch (error) {
+        stderr(
+          `${SERVER_NAME} shutdown: MCP server close failed: ${
+            error instanceof Error ? error.message : String(error)
+          }\n`,
+        );
+      }
+      try {
+        options.closeStore();
+      } catch (error) {
+        stderr(
+          `${SERVER_NAME} shutdown: SQLite cache close failed: ${
+            error instanceof Error ? error.message : String(error)
+          }\n`,
+        );
+      }
+      exit(0);
+    })();
+    return inFlight;
+  };
+
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    signals.on(signal, () => {
+      void shutdown();
+    });
+  }
+  stdin.on("end", () => {
+    void shutdown();
+  });
+  stdin.on("close", () => {
+    void shutdown();
+  });
+  return shutdown;
+}

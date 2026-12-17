@@ -1,8 +1,8 @@
 import { mkdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import Database from "better-sqlite3";
 import type { MemoryTier } from "../domain/types.js";
+import { resolveBrainHomeDir } from "./brain-home.js";
 
 export interface IndexedFileRecord {
   repoId: string;
@@ -47,14 +47,11 @@ export interface MemorySearchResult {
 }
 
 /** Default shared cache database location for a workspace hash. */
-export function defaultCacheDbPath(workspaceHash: string): string {
-  return join(
-    homedir(),
-    ".engineering-brain",
-    "workspaces",
-    workspaceHash,
-    "index.sqlite",
-  );
+export function defaultCacheDbPath(
+  workspaceHash: string,
+  brainHomeDir: string = resolveBrainHomeDir(),
+): string {
+  return join(brainHomeDir, "workspaces", workspaceHash, "index.sqlite");
 }
 
 const MIGRATIONS: readonly { version: number; sql: string }[] = [
@@ -142,10 +139,28 @@ export class SqliteCacheStore {
     this.migrate();
   }
 
+  /**
+   * Checkpoint the WAL back into the main database file and close the handle.
+   * Idempotent and best-effort: a busy or already-closed database must never
+   * prevent a container from shutting down cleanly.
+   */
   close(): void {
-    this.db?.close();
+    const db = this.db;
     this.db = undefined;
     this.dbPath = undefined;
+    if (db === undefined) {
+      return;
+    }
+    try {
+      db.pragma("wal_checkpoint(TRUNCATE)");
+    } catch {
+      // Another connection may hold the WAL; closing is still the right move.
+    }
+    try {
+      db.close();
+    } catch {
+      // Already closed: nothing left to release.
+    }
   }
 
   /** Underlying handle, exposed for advanced read-only queries. */

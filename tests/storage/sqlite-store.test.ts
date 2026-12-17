@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -165,5 +165,29 @@ describe("SqliteCacheStore", () => {
     const results = store.searchMemory("directly");
     expect(results).toHaveLength(1);
     expect(results[0]?.body).toContain("directly");
+  });
+
+  it("checkpoints and truncates the WAL before closing, idempotently", () => {
+    const { store, dbPath } = openStore();
+    store.upsertIndexedFile({
+      repoId: "repo-a",
+      filePath: "src/a.ts",
+      sha256: "abc",
+      mtimeMs: 1,
+      language: "typescript",
+    });
+    const walPath = `${dbPath}-wal`;
+    expect(existsSync(walPath)).toBe(true);
+    expect(statSync(walPath).size).toBeGreaterThan(0);
+
+    store.close();
+    stores.pop();
+    expect(existsSync(walPath) ? statSync(walPath).size : 0).toBe(0);
+    expect(() => store.close()).not.toThrow();
+
+    const reopened = new SqliteCacheStore();
+    reopened.open(dbPath);
+    stores.push(reopened);
+    expect(reopened.getIndexedFile("repo-a", "src/a.ts")?.sha256).toBe("abc");
   });
 });
